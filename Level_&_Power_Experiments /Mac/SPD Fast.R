@@ -28,15 +28,15 @@ library(AffDisArm)
 
 
 
-### This is a way to generate data (corr and Cov)
+### This is a way to generate data (corr and Cov) by eigendecomposition
 
 generate_matrices <- function(sample_size,dim,mu,sig) {
   
   replicate(sample_size, {
     
-    U <- rorth(dim)
-    D <- diag(exp(rnorm(dim,mu,sig)))
-    S <- U%*%D%*%t(U)
+    U <- rorth(dim) # To produce orthogonal matrix
+    D <- diag(exp(rnorm(dim,mu,sig))) # To ensure positive (>0) eigenvalues
+    S <- U%*%D%*%t(U) # Final eigendecomposition step
     
     ## if you want to generate corr matrices, then run the code lines below
     # diagS <- diag(S)
