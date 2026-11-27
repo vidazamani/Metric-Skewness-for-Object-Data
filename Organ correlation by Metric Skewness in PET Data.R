@@ -18,21 +18,7 @@ library(colorRamps)
 #####
 #remotes::install_github('vidazamani/Metric-Skewness-for-Object-Data/LogDis-R-Package')
 library(LogDis)
-
-
-
-
-# Invert all matrices function
-invert_matrices <- function(matrices) {
-  n <- dim(matrices)[3] # Number of matrices
-  dim <- dim(matrices)[1] # Dimension of each matrix
-  inverted_matrices <- array(0, dim = c(dim, dim, n)) # Create an empty 3D array
-  for (i in 1:n) {
-    inverted_matrices[, , i] <- solve(matrices[, , i]) # Invert each matrix
-  }
-  return(inverted_matrices)
-}
-
+library(AffDisArm)
 
 
 
@@ -40,15 +26,15 @@ invert_matrices <- function(matrices) {
 # Function to compute skewness
 # --------------------------------------------------------
 
-metric_skew_fun <- function(matrices) {
+metric_skew_fun <- function(mats, metric, Invmetric, gamma) {
   
   # Step 2: Compute average squared distance for original matrices
-  avg_dist_original <- rowMeans(distance_logeuclid_cpp(matrices))
+  avg_dist_original <- rowMeans(metric(mats)^gamma)
   # avg_dist_original <- average_squared_distances(matrices)
   
   
   # Step 3: Compute average squared distance for inverted matrices
-  avg_dist_inverted <- rowMeans(distance_to_inverse_logeuclid_cpp(matrices))
+  avg_dist_inverted <- rowMeans(Invmetric(mats)^gamma)
   # avg_dist_inverted <- average_squared_distances_inverted(matrices)
   
   
@@ -58,6 +44,8 @@ metric_skew_fun <- function(matrices) {
   # Return results
   return(Metric_skewness = final_avg_distance)
 }
+
+
 
 
 ############ Permutation test ##################################
@@ -70,28 +58,28 @@ flip_cov <- function(S) {
 }
 
 
-Perm_test <- function(matrices, iter, seed){
+Perm_test <- function(mats, metric, Invmetric, gamma, iter, seed){
   
   set.seed(seed)
   
-  T0 <- metric_skew_fun(matrices)
+  T0 <- metric_skew_fun(mats, metric, Invmetric, gamma)
   
-  n <- dim(matrices)[3]
+  n <- dim(mats)[3]
   Tperm <- numeric(iter)
   
   for(b in 1:iter){
     
     flips <- sample(c(TRUE, FALSE), n, replace = TRUE)
     
-    perm_sample <- matrices
+    perm_sample <- mats
     
     for(i in 1:n){
       if(flips[i]){
-        perm_sample[,,i] <- flip_cov(matrices[,,i])
+        perm_sample[,,i] <- flip_cov(mats[,,i])
       }
     }
     
-    Tperm[b] <- metric_skew_fun(perm_sample)
+    Tperm[b] <- metric_skew_fun(perm_sample, metric, Invmetric, gamma)
   }
   
   pval <- mean(abs(Tperm) >= abs(T0))
@@ -99,10 +87,29 @@ Perm_test <- function(matrices, iter, seed){
   list(statistic = T0, p_value = pval, Tperm = Tperm)
 }
 
+# generate_matrices <- function(sample_size,dim,mu,sig) {
+#   
+#   replicate(sample_size, {
+#     
+#     U <- rorth(dim) # To produce orthogonal matrix
+#     D <- diag(exp(rnorm(dim,mu,sig))) # To ensure positive (>0) eigenvalues
+#     S <- U%*%D%*%t(U) # Final eigendecomposition step
+#     
+#     ## if you want to generate corr matrices, then run the code lines below
+#     # diagS <- diag(S)
+#     # diag(1/sqrt(diagS))%*%S%*%diag(1/sqrt(diagS))
+#     
+#   })
+#   
+# }
 
-
-
-
+# mats <-  generate_matrices(200,2,0,1)
+# metric  <-  LogDis::distance_logeuclid_cpp
+# Invmetric <- LogDis::distance_to_inverse_logeuclid_cpp
+# gamma <- 1
+# 
+# metric_skew_fun(mats, metric, Invmetric, gamma)
+# Perm_test(mats,metric,Invmetric, gamma, 2, 400)
 
 #################################################################
 
@@ -272,8 +279,11 @@ pairwise_metric_tests_parallel <- function(
     organs = NULL,
     n_organs = NULL,
     B,
-    alpha = 0.05,
-    seed = 1818
+    alpha,
+    seed, 
+    metric, 
+    Invmetric,
+    gamma
 ) {
   
   
@@ -313,14 +323,22 @@ pairwise_metric_tests_parallel <- function(
     organB <- pairs[[k]][2]
     
     S_array <- get_pair_corr(data_list, organA, organB)
-    
+  
     # weight = metric skewness
-    skew_value <- metric_skew_fun(S_array)
+    skew_value <- metric_skew_fun(mats = S_array,
+                                  metric = metric,
+                                  Invmetric = Invmetric,
+                                  gamma = gamma)
     
     # permutation test
-    test_res <- Perm_test(S_array, B, seed + k)
+    test_res <- Perm_test( mats = S_array,
+                           metric = metric,
+                           Invmetric = Invmetric,
+                           gamma = gamma,
+                           iter = B,
+                           seed = seed + k)
     pval <- test_res$p_value
-    
+  
     cat("Done pair:", organA, "-", organB,
         "| skew =", round(skew_value,4),
         "| p =", round(pval,4), "\n")
@@ -372,33 +390,66 @@ build_weighted_graph <- function(results) {
 
 ######### Examples 
 
+organs <- c("heart","colon","LUL")
+alpha = 0.05
+seed = 1818 
+metric  <-  LogDis::distance_logeuclid_cpp
+Invmetric <- LogDis::distance_to_inverse_logeuclid_cpp
+gamma <- 1
+B <-  5000
+
 # Scenario 1 — Specific organs
 res_subset <- pairwise_metric_tests_parallel(
   rest_data_clean,
-  organs = c("heart","colon","LUL"),
-  B = 5000
+  organs,
+  n_organs = NULL,
+  B,
+  alpha,
+  seed, 
+  metric, 
+  Invmetric,
+  gamma
 )
 
 # Scenario 2 — Random subset
 
 res_subset <- pairwise_metric_tests_parallel(
   rest_data,
+  organs = NULL,
   n_organs = 6,
-  seed = 123,
-  B = 500
+  B,
+  alpha,
+  seed, 
+  metric, 
+  Invmetric,
+  gamma
 )
 
 # Scenario 3 — All organs
 
 res_all_rest <- pairwise_metric_tests_parallel(
   rest_data_clean,
-  B = 5000
+  organs = NULL,
+  n_organs = NULL,
+  B,
+  alpha,
+  seed, 
+  metric, 
+  Invmetric,
+  gamma
 )
 
 
 res_all_stress <- pairwise_metric_tests_parallel(
   stress_data_clean,
-  B = 5000
+  organs = NULL,
+  n_organs = NULL,
+  B,
+  alpha,
+  seed, 
+  metric, 
+  Invmetric,
+  gamma
 )
 
 
@@ -418,24 +469,6 @@ res_all_stress <- res_all_stress %>% mutate(rank_skew = rank(metric_skewness))
 
 adj_weighted_rest <- build_weighted_graph(res_all_rest)
 adj_weighted_stress <- build_weighted_graph(res_all_stress)
-
-
-
-
-# w <- abs(E(g_rest)$weight)
-# 
-# w_scaled <- log1p(w)
-# w_scaled <- 1 + 5*(w_scaled - min(w_scaled)) /
-#   (max(w_scaled) - min(w_scaled))
-# 
-# plot(
-#   g_rest,
-#   layout = layout_with_fr(g_rest),
-#   vertex.size = 35,
-#   edge.width = w_scaled,
-#   vertex.label.cex = 0.8
-# )
-
 
 
 
@@ -529,14 +562,33 @@ rest_ischemia   <- rest_data_clean[names(rest_data_clean) %in% ischemia_ids]
 rest_noischemia <- rest_data_clean[!names(rest_data_clean) %in% ischemia_ids]
 
 
+alpha = 0.05
+seed = 1818 
+metric  <-  LogDis::distance_logeuclid_cpp
+Invmetric <- LogDis::distance_to_inverse_logeuclid_cpp
+gamma <- 1
+B <-  5000
 
 
-
-res_rest_isch <- pairwise_metric_tests_parallel(rest_ischemia, B=5000)
+res_rest_isch <- pairwise_metric_tests_parallel(rest_ischemia, organs = NULL,
+                                                n_organs = NULL,
+                                                B,
+                                                alpha,
+                                                seed, 
+                                                metric, 
+                                                Invmetric,
+                                                gamma)
 res_rest_isch <- res_rest_isch %>% mutate(rank_skew = rank(metric_skewness))
 
 
-res_rest_no   <- pairwise_metric_tests_parallel(rest_noischemia, B=5000)
+res_rest_no   <- pairwise_metric_tests_parallel(rest_noischemia, organs = NULL,
+                                                n_organs = NULL,
+                                                B,
+                                                alpha,
+                                                seed, 
+                                                metric, 
+                                                Invmetric,
+                                                gamma)
 res_rest_no <- res_rest_no %>% mutate(rank_skew = rank(metric_skewness))
 
 
@@ -621,10 +673,32 @@ mtext("Rest No Ischemia", side = 1, line = 0)
 stress_ischemia   <- stress_data_clean[names(stress_data_clean) %in% ischemia_ids]
 stress_noischemia <- stress_data_clean[!names(stress_data_clean) %in% ischemia_ids]
 
-res_stress_isch <- pairwise_metric_tests_parallel(stress_ischemia, B=5000)
+
+alpha = 0.05
+seed = 1818 
+metric  <-  LogDis::distance_logeuclid_cpp
+Invmetric <- LogDis::distance_to_inverse_logeuclid_cpp
+gamma <- 1
+B <-  5000
+
+res_stress_isch <- pairwise_metric_tests_parallel(stress_ischemia, organs = NULL,
+                                                  n_organs = NULL,
+                                                  B,
+                                                  alpha,
+                                                  seed, 
+                                                  metric, 
+                                                  Invmetric,
+                                                  gamma)
 res_stress_isch <- res_stress_isch %>% mutate(rank_skew = rank(metric_skewness))
 
-res_stress_no   <- pairwise_metric_tests_parallel(stress_noischemia, B=5000)
+res_stress_no   <- pairwise_metric_tests_parallel(stress_noischemia,organs = NULL,
+                                                  n_organs = NULL,
+                                                  B,
+                                                  alpha,
+                                                  seed, 
+                                                  metric, 
+                                                  Invmetric,
+                                                  gamma)
 res_stress_no <- res_stress_no %>% mutate(rank_skew = rank(metric_skewness))
 
 
@@ -934,4 +1008,3 @@ xtable::xtable(res_rest_no[order(res_rest_no$rank_skew, decreasing = TRUE)[1:10]
 #                                         mode="undirected",
 #                                         weighted=TRUE,
 #                                         diag=FALSE)
-
