@@ -769,7 +769,7 @@ make_organ_layout <- function(g, coords = mutate(organ_coords, x = 2 * x, y = 2 
 
 
 
-
+###########################################################################
 layout_fixed <- make_organ_layout(g_st_no)
 # plot(g_st_isch, layout=layout_fixed, edge.width =w_scaled_stisch)
 plot(g_st_isch, layout=layout_fixed,
@@ -785,9 +785,74 @@ xtable::xtable(res_stress_isch[order(res_stress_isch$rank_skew, decreasing = TRU
 
 
 
+######### or ###########################################
 
-#layout_fixed <- layout_with_fr(g_st_no)
-# plot(g_st_no, layout=layout_fixed, edge.width = w_scaled_stno)
+# # 1. Create anatomical layout
+# layout_fixed <- make_organ_layout(g_st_isch)
+# 
+# # Increase horizontal spacing
+# layout_fixed[, 1] <- layout_fixed[, 1] * 2.2
+# 
+# # 2. Position labels outwards from network centre
+# center_x <- mean(range(layout_fixed[, 1]))
+# center_y <- mean(range(layout_fixed[, 2]))
+# 
+# label_angles <- atan2(
+#   layout_fixed[, 2] - center_y,
+#   layout_fixed[, 1] - center_x
+# )
+# 
+# # 3. Edge colours
+# edge_cols <- adjustcolor(
+#   rev(gray.colors(105))[res_stress_isch$rank_skew],
+#   alpha.f = 1
+# )
+# 
+# 
+# 
+# 
+# plot(
+#   g_st_isch,
+#   
+#   layout = layout_fixed,
+#   rescale = FALSE,
+#   xlim = range(layout_fixed[, 1]) + c(-2, 2),
+#   ylim = range(layout_fixed[, 2]) + c(-1.5, 1.5),
+#   asp = 0,
+#   
+#   # Vertices
+#   vertex.color = "#E69F00",
+#   vertex.size = 27,
+#   vertex.frame.color = "#303030",
+#   vertex.frame.width = 2,
+#   
+#   # Labels
+#   vertex.label.color = "#202020",
+#   vertex.label.cex = 0.9,
+#   vertex.label.font = 2,
+#   vertex.label.degree = label_angles,
+#   vertex.label.dist = 10,
+#   
+#   # Edges
+#   edge.color = edge_cols,
+#   edge.width = 1.3,
+#   
+#   # Background
+#   margin = 0.15
+# )
+# 
+# title(
+#   "Stress Ischemia",
+#   cex.main = 1.5,
+#   font.main = 2
+# )
+
+
+
+########################################################
+
+
+
 plot(g_st_no, layout=layout_fixed,
      vertex.size = 20,
      edge.width = 2,
