@@ -242,7 +242,7 @@ p1 <- ggplot(df, aes(x = Time, y = SUV, color = Condition)) +
     legend.position = "right"
   )
 
-
+p1
 #######################################################################
 ### In this part, a data frame for all patients per each organ is created
 
@@ -591,40 +591,40 @@ names(organ_arrays_noisch) <- organNames
 # 
 
 
-Permutation_test <- function(matrices, iter, seed){
+Permutation_test <- function(mats, gamma, iter, seed){
   
   
   set.seed(seed)
   
   # Average squared distances between all patient matrices
-  average_squared_distances <- function(matrices) {
-    n <- dim(matrices)[3]
+  average_gamma_distances <- function(mats, gamma) {
+    n <- dim(mats)[3]
     sapply(1:n, function(i) {
       mean(sapply(1:n,
-                  function(j) if (i != j) norm(matrices[, , i]-
-                                                 matrices[, , j],
-                                               type ='F')^2 else 0))
+                  function(j) if (i != j) norm(mats[, , i]-
+                                                 mats[, , j],
+                                               type ='F')^gamma else 0))
     })
   }
   
   
   # Average squared distances when rest/stress are swapped 
-  average_squared_distances_inverted <- function(matrices) {
-    n <- nrow(matrices)
-    inverted_matrices <- matrices[, c(2, 1), ]
-    n <- dim(matrices)[3]
+  average_gamma_distances_inverted <- function(mats, gamma) {
+    n <- nrow(mats)
+    inverted_matrices <- mats[, c(2, 1), ]
+    n <- dim(mats)[3]
     sapply(1:n, function(i) {
-      mean(sapply(1:n, function(j) norm(matrices[, , i]- 
+      mean(sapply(1:n, function(j) norm(mats[, , i]- 
                                           inverted_matrices[, , j],
-                                        type ='F')^2))
+                                        type ='F')^gamma))
     })
   }
   
   
   # Compute the test statistic (Metric Skewness)
-  compute_stat <- function(matrices) {
-    avg_dist_orig <- average_squared_distances(matrices)
-    avg_dist_inv <- average_squared_distances_inverted(matrices)
+  compute_stat <- function(mats) {
+    avg_dist_orig <- average_gamma_distances(mats, gamma)
+    avg_dist_inv <- average_gamma_distances_inverted(mats, gamma)
     
     mean((avg_dist_orig - avg_dist_inv)^2) / mean(avg_dist_orig^2)
   }
@@ -634,14 +634,13 @@ Permutation_test <- function(matrices, iter, seed){
                      1,0), nrow = 2)
   
   
-  
-  nbasis <- dim(matrices)[1]
-  npatients <- dim(matrices)[3]
+  nbasis <- dim(mats)[1]
+  npatients <- dim(mats)[3]
   
   perm_stats <- numeric(iter)
   
   for (b in 1:iter) {
-    perm_array <- matrices
+    perm_array <- mats
     
     for (i in 1:npatients) {
       # randomly decide whether to swap rest/stress for this patient
@@ -654,7 +653,7 @@ Permutation_test <- function(matrices, iter, seed){
     perm_stats[b] <- compute_stat(perm_array)  
   }
   
-  obs_stat <- compute_stat(matrices)
+  obs_stat <- compute_stat(mats)
   p_val <- mean(perm_stats >= obs_stat)
   
   
@@ -664,11 +663,12 @@ Permutation_test <- function(matrices, iter, seed){
 }
 
 
+
 #######
 
 start_time <- Sys.time()
 
-organ_results <- lapply(organ_arrays, Permutation_test,iter = 2000, seed = 1111)
+organ_results <- lapply(organ_arrays, Permutation_test, gamma = 1, iter = 2000, seed = 1111)
 
 end_time <- Sys.time()
 
@@ -715,7 +715,7 @@ p2/p3
 
 start_time <- Sys.time()
 
-organ_results_isch <- lapply(organ_arrays_isch, Permutation_test,iter = 2000, seed = 1111)
+organ_results_isch <- lapply(organ_arrays_isch, Permutation_test, gamma = 1, iter = 2000, seed = 1111)
 
 end_time <- Sys.time()
 
@@ -755,7 +755,7 @@ p_isch <- ggplot(summary_table_isch, aes(x = organ, y = obs_stat, fill = signifi
 
 start_time <- Sys.time()
 
-organ_results_noisch <- lapply(organ_arrays_noisch, Permutation_test,iter = 2000, seed = 1111)
+organ_results_noisch <- lapply(organ_arrays_noisch, Permutation_test, gamma = 1, iter = 2000, seed = 1111)
 
 end_time <- Sys.time()
 
@@ -842,7 +842,7 @@ p2/pall
 
 
 ######################### One organ only ##########################
-test_result <- Permutation_test(organ_arrays$spleen,2,2222)
+test_result <- Permutation_test(organ_arrays$spleen, gamma =1, 2, 2222)
 
 ############ Visualization 
 
@@ -939,3 +939,4 @@ points(c(2.5,7.5,12.5,17.5,22.5,27.5,32.5,37.5,42.5,47.5,52.5,57.5,
 
 # pca_fd <- pca.fd(ft, nharm = 3)   # 3  (principal components)
 # plot.pca.fd(pca_fd, harm = 1:2)
+
