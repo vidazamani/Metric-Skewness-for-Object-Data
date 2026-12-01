@@ -16,6 +16,6 @@ The following list shows which files can be used to replicate which simulation s
   - 5.3 (Hypothesis tests Runtime) file [timing study.R](https://github.com/vidazamani/Metric-Skewness-for-Object-Data/blob/main/Level_%26_Power_Experiments%20/Mac/Timing%20Study.R) which reproduce figure 8
 - Section 6, real data example:
   - Experiment 1 (Figure 9) - file [Organ correlation by Metric Skewness in PET Data.R](https://github.com/vidazamani/Metric-Skewness-for-Object-Data/blob/main/Organ%20correlation%20by%20Metric%20Skewness%20in%20PET%20Data.R).
-  - Experiment 2 (Figure 10)- file [Metric Skewness for Experiment Design (Mac).R](https://github.com/vidazamani/Metric-Skewness-for-Object-Data/blob/main/Experiment%20Design/Metric%20Skewness%20for%20Experiment%20Design%20(Mac).R) in the folder [***Experiment Design***](https://github.com/vidazamani/Metric-Skewness-for-Object-Data/tree/main/Experiment%20Design) 
+  - Experiment 2 (Figure 10) and Figure B1 in appendix B- file [Metric Skewness for Experiment Design (Mac).R](https://github.com/vidazamani/Metric-Skewness-for-Object-Data/blob/main/Experiment%20Design/Metric%20Skewness%20for%20Experiment%20Design%20(Mac).R) in the folder [***Experiment Design***](https://github.com/vidazamani/Metric-Skewness-for-Object-Data/tree/main/Experiment%20Design) 
 
 
