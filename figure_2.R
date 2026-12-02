@@ -42,7 +42,7 @@ h_est <- function(X, a) {
 ## Plot (common axes for all panels)
 ## ---------------------------------------------------------------
 xlim <- c(-4, 4)
-ylim <- c(-10, 25)
+ylim <- c(-10, 15)
 gx   <- seq(xlim[1], xlim[2], length.out = 200)
 gy   <- seq(ylim[1], ylim[2], length.out = 500)
 grid <- as.matrix(expand.grid(gx, gy))
